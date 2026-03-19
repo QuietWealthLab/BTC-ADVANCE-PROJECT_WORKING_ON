@@ -1,10 +1,17 @@
 {
   "$schema": "https://turbo.build/json-schema.json",
+  "version": "1",
   "globalDependencies": ["**/.env.local", "**/.env"],
+  "globalEnv": [
+    "NODE_ENV",
+    "DATABASE_URL",
+    "REDIS_URL"
+  ],
   "pipeline": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "build/**"]
+      "outputs": ["dist/**", ".next/**", "build/**"],
+      "cache": true
     },
     "dev": {
       "cache": false,
@@ -16,11 +23,27 @@
     },
     "test": {
       "outputs": ["coverage/**"],
-      "cache": false
+      "cache": true,
+      "inputs": ["src/**", "tests/**", "package.json"]
     },
     "lint": {
       "cache": false,
       "outputs": [".eslintcache"]
+    },
+    "type-check": {
+      "dependsOn": ["^build"],
+      "cache": true,
+      "inputs": ["src/**", "tsconfig.json"]
+    },
+    "format": {
+      "cache": false
+    },
+    "db:migrate": {
+      "cache": false,
+      "inputs": ["src/db/migrations/**"]
+    },
+    "db:studio": {
+      "cache": false
     },
     "backtest": {
       "cache": false,

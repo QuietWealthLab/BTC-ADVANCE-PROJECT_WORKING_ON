@@ -1,98 +1,138 @@
-import os
-
-import pandas as pd
 import numpy as np
-from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score
 import joblib
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.preprocessing import StandardScaler
+import pandas as pd
+import logging
 
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-def compute_rsi(series: pd.Series, period: int = 14) -> pd.Series:
-    delta = series.diff()
-    gain = delta.clip(lower=0).ewm(alpha=1/period, adjust=False).mean()
-    loss = (-delta).clip(lower=0).ewm(alpha=1/period, adjust=False).mean()
-    rs = gain / loss
-    return 100 - (100 / (1 + rs))
-
-
-def compute_macd(series: pd.Series, fast=12, slow=26, signal=9):
-    exp1 = series.ewm(span=fast, adjust=False).mean()
-    exp2 = series.ewm(span=slow, adjust=False).mean()
-    macd_line = exp1 - exp2
-    macd_signal = macd_line.ewm(span=signal, adjust=False).mean()
-    macd_hist = macd_line - macd_signal
-    return macd_line, macd_signal, macd_hist
-
-
-def compute_atr(high: pd.Series, low: pd.Series, close: pd.Series, period: int = 14) -> pd.Series:
-    tr1 = high - low
-    tr2 = (high - close.shift()).abs()
-    tr3 = (low - close.shift()).abs()
-    tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
-    return tr.rolling(period).mean()
-
-def load_data():
-    # Try to load real historical BTCUSDT data from CSV. If not found, fall back to synthetic sample data.
-    csv_path = 'data/btc_usdt_ohlcv.csv'
-    if os.path.exists(csv_path):
-        df = pd.read_csv(csv_path)
-        # Ensure expected columns exist
-        expected = {'timestamp', 'open', 'high', 'low', 'close', 'volume'}
-        if expected.issubset(set(df.columns)):
-            # Compute a few technical features for the model
-            df['ema9'] = df['close'].ewm(span=9).mean()
-            df['ema21'] = df['close'].ewm(span=21).mean()
-            df['ema50'] = df['close'].ewm(span=50).mean()
-            df['ema200'] = df['close'].ewm(span=200).mean()
-            df['rsi'] = compute_rsi(df['close'], 14)
-            df['macd_line'], df['macd_signal'], df['macd_histogram'] = compute_macd(df['close'])
-            df['atr'] = compute_atr(df['high'], df['low'], df['close'], 14)
-            df['volume_change'] = df['volume'].diff().fillna(0)
-            df['momentum'] = df['close'].diff().fillna(0)
-
-            # Target is direction of next close
-            df['target'] = (df['close'].shift(-1) > df['close']).astype(int)
-
-            df = df.dropna().reset_index(drop=True)
-            return df
-
-    # Fallback synthetic data for demo purposes
-    np.random.seed(42)
-    n = 10000
-    data = {
-        'ema9': np.random.randn(n),
-        'ema21': np.random.randn(n),
-        'ema50': np.random.randn(n),
-        'ema200': np.random.randn(n),
-        'rsi': np.random.uniform(0, 100, n),
-        'macd_line': np.random.randn(n),
-        'macd_signal': np.random.randn(n),
-        'macd_histogram': np.random.randn(n),
-        'atr': np.random.uniform(0, 1, n),
-        'volume_change': np.random.randn(n),
-        'momentum': np.random.randn(n),
-        'close': np.random.uniform(30000, 70000, n),
-        'target': np.random.choice([0, 1], n)  # 0: SELL, 1: BUY
-    }
-    return pd.DataFrame(data)
-
-def train_model():
-    df = load_data()
-    X = df.drop('target', axis=1)
-    y = df['target']
+class MLModel:
+    """Machine Learning Model for Bitcoin Trading"""
     
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+    def __init__(self):
+        self.model = None
+        self.scaler = StandardScaler()
+        self.feature_names = [
+            'ema9', 'ema21', 'ema50', 'ema200',
+            'rsi', 'macd_line', 'macd_signal', 'macd_histogram',
+            'atr', 'volume_change', 'momentum', 'close'
+        ]
     
-    model = RandomForestClassifier(n_estimators=100, random_state=42)
-    model.fit(X_train, y_train)
+    def train(self, X_train: np.ndarray, y_train: np.ndarray) -> None:
+        """
+        Train the model on provided data.
+        
+        Args:
+            X_train: Training features
+            y_train: Training labels (0=SELL, 1=HOLD, 2=BUY)
+        """
+        try:
+            logger.info(f"Training model with {len(X_train)} samples")
+            
+            # Scale features
+            X_scaled = self.scaler.fit_transform(X_train)
+            
+            # Train Random Forest
+            self.model = RandomForestClassifier(
+                n_estimators=100,
+                max_depth=15,
+                min_samples_split=5,
+                min_samples_leaf=2,
+                random_state=42,
+                n_jobs=-1
+            )
+            self.model.fit(X_scaled, y_train)
+            
+            logger.info("Model training completed successfully")
+        except Exception as e:
+            logger.error(f"Training error: {str(e)}")
+            raise
     
-    predictions = model.predict(X_test)
-    accuracy = accuracy_score(y_test, predictions)
-    print(f"Model accuracy: {accuracy}")
+    def predict(self, X: np.ndarray) -> tuple:
+        """
+        Make predictions on new data.
+        
+        Args:
+            X: Input features
+            
+        Returns:
+            predictions, probabilities
+        """
+        if self.model is None:
+            raise ValueError("Model not trained yet")
+        
+        X_scaled = self.scaler.transform(X)
+        predictions = self.model.predict(X_scaled)
+        probabilities = self.model.predict_proba(X_scaled)
+        
+        return predictions, probabilities
     
-    joblib.dump(model, 'model.pkl')
-    print("Model saved to model.pkl")
+    def save(self, filepath: str) -> None:
+        """Save trained model to disk"""
+        if self.model is None:
+            logger.warning("No trained model to save")
+            return
+        
+        try:
+            joblib.dump({
+                'model': self.model,
+                'scaler': self.scaler,
+                'feature_names': self.feature_names
+            }, filepath)
+            logger.info(f"Model saved to {filepath}")
+        except Exception as e:
+            logger.error(f"Save error: {str(e)}")
+            raise
+    
+    def load(self, filepath: str) -> None:
+        """Load trained model from disk"""
+        try:
+            data = joblib.load(filepath)
+            self.model = data['model']
+            self.scaler = data['scaler']
+            self.feature_names = data['feature_names']
+            logger.info(f"Model loaded from {filepath}")
+        except Exception as e:
+            logger.error(f"Load error: {str(e)}")
+            raise
+    
+    def evaluate(self, X_test: np.ndarray, y_test: np.ndarray) -> dict:
+        """Evaluate model performance"""
+        if self.model is None:
+            raise ValueError("Model not trained yet")
+        
+        predictions, _ = self.predict(X_test)
+        accuracy = np.mean(predictions == y_test)
+        
+        return {
+            'accuracy': accuracy,
+            'samples': len(X_test)
+        }
+    
+    @property
+    def feature_importances(self) -> dict:
+        """Get feature importances"""
+        if self.model is None:
+            return {}
+        
+        return dict(zip(self.feature_names, self.model.feature_importances_))
 
+# Example usage
 if __name__ == "__main__":
-    train_model()
+    # Create dummy training data
+    X_train = np.random.randn(1000, 12)
+    y_train = np.random.randint(0, 3, 1000)
+    
+    # Train model
+    ml_model = MLModel()
+    ml_model.train(X_train, y_train)
+    
+    # Make prediction
+    X_test = np.random.randn(1, 12)
+    predictions, probabilities = ml_model.predict(X_test)
+    print(f"Prediction: {predictions[0]}, Probabilities: {probabilities[0]}")
+    
+    # Save model
+    ml_model.save('model.pkl')

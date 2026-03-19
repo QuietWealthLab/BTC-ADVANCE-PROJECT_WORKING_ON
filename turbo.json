@@ -1,0 +1,34 @@
+{
+  "$schema": "https://turbo.build/json-schema.json",
+  "globalDependencies": ["**/.env.local", "**/.env"],
+  "pipeline": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "build/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "start": {
+      "cache": false,
+      "persistent": true
+    },
+    "test": {
+      "outputs": ["coverage/**"],
+      "cache": false
+    },
+    "lint": {
+      "cache": false,
+      "outputs": [".eslintcache"]
+    },
+    "backtest": {
+      "cache": false,
+      "outputs": ["backtest_results/**"]
+    },
+    "generate-data": {
+      "cache": false,
+      "outputs": ["data/**"]
+    }
+  }
+}

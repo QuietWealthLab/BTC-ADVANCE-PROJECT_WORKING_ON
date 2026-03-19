@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BTC Advance Project</title>
+    <meta name="description" content="A modern dashboard for tracking Bitcoin signals, backtests, and trading analytics." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="#">
+          <span class="brand__logo" aria-hidden="true">₿</span>
+          <span class="brand__name">BTC Advance</span>
+        </a>
+
+        <nav class="nav" aria-label="Primary">
+          <a class="nav__link" href="#features">Features</a>
+          <a class="nav__link" href="#dashboard">Dashboard</a>
+          <a class="nav__link" href="#about">About</a>
+          <a class="button button--primary" href="#get-started">Get Started</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" id="hero">
+        <div class="container hero__inner">
+          <div class="hero__copy">
+            <h1 class="hero__title">Powerful Bitcoin insights. Built for traders.</h1>
+            <p class="hero__subtitle">
+              Monitor market signals, backtest strategies, and execute trades with a clean, modern dashboard.
+            </p>
+
+            <div class="hero__actions">
+              <a class="button button--primary" href="#dashboard">View Dashboard</a>
+              <a class="button button--secondary" href="#features">Learn More</a>
+            </div>
+          </div>
+
+          <div class="hero__visual" aria-label="Live market snapshot">
+            <div class="panel">
+              <div class="panel__header">
+                <span class="panel__title">Live Market Snapshot</span>
+                <span class="panel__tag">BTC/USD</span>
+              </div>
+              <div class="panel__body">
+                <div class="stat">
+                  <span class="stat__label">Price</span>
+                  <span class="stat__value" id="market-price">$68,432</span>
+                </div>
+                <div class="stat">
+                  <span class="stat__label">24h Change</span>
+                  <span class="stat__value stat__value--positive" id="market-change">+3.7%</span>
+                </div>
+                <div class="stat">
+                  <span class="stat__label">Signal</span>
+                  <span class="stat__value" id="market-signal">Bullish</span>
+                </div>
+              </div>
+              <div class="panel__chart">
+                <canvas id="price-chart" width="340" height="180" aria-label="Price chart" role="img"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="features">
+        <div class="container">
+          <header class="section__header">
+            <h2 class="section__title">Built for market confidence</h2>
+            <p class="section__subtitle">
+              From strategy backtesting to live execution, BTC Advance gives you a single place to stay ahead.
+            </p>
+          </header>
+
+          <div class="grid grid--3">
+            <article class="card">
+              <h3 class="card__title">Live Market Data</h3>
+              <p class="card__body">
+                Track price feeds, volume, and indicators in real time. Keep an eye on breakout levels with a clean chart layout.
+              </p>
+            </article>
+
+            <article class="card">
+              <h3 class="card__title">Backtest Strategies</h3>
+              <p class="card__body">
+                Run historical simulations, compare performance, and tune entries/exits with confidence.
+              </p>
+            </article>
+
+            <article class="card">
+              <h3 class="card__title">Trade Execution</h3>
+              <p class="card__body">
+                Connect to your broker or exchange and execute trades directly from the dashboard with built-in risk controls.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--alt" id="dashboard">
+        <div class="container">
+          <header class="section__header">
+            <h2 class="section__title">Dashboard Preview</h2>
+            <p class="section__subtitle">
+              Example layout for your core trading metrics and trade management tools.
+            </p>
+          </header>
+
+          <div class="dashboard">
+            <div class="dashboard__panel">
+              <h3 class="panel__heading">Performance</h3>
+              <ul class="list" id="performance-list">
+                <li class="list__item">
+                  <span class="list__label">Net P&L</span>
+                  <span class="list__value" id="perf-net-pnl">$12,840</span>
+                </li>
+                <li class="list__item">
+                  <span class="list__label">Win Rate</span>
+                  <span class="list__value" id="perf-win-rate">72%</span>
+                </li>
+                <li class="list__item">
+                  <span class="list__label">Max Drawdown</span>
+                  <span class="list__value" id="perf-drawdown">-6.5%</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="dashboard__panel">
+              <h3 class="panel__heading">Open Positions</h3>
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Symbol</th>
+                    <th>Entry</th>
+                    <th>Size</th>
+                    <th>Unrealized</th>
+                  </tr>
+                </thead>
+                <tbody id="positions-body">
+                  <tr>
+                    <td>BTC/USD</td>
+                    <td>$67,900</td>
+                    <td>0.25</td>
+                    <td class="table__positive">+$1,120</td>
+                  </tr>
+                  <tr>
+                    <td>ETH/USD</td>
+                    <td>$3,120</td>
+                    <td>1.50</td>
+                    <td class="table__negative">-$280</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="dashboard__panel">
+              <h3 class="panel__heading">Recent Activity</h3>
+              <ul class="activity" id="activity-list">
+                <li class="activity__item">
+                  <span class="activity__time">09:14</span>
+                  <span class="activity__text">Executed BUY order for BTC/USD</span>
+                </li>
+                <li class="activity__item">
+                  <span class="activity__time">08:52</span>
+                  <span class="activity__text">Backtest completed: <strong>EMA Crossover</strong></span>
+                </li>
+                <li class="activity__item">
+                  <span class="activity__time">08:15</span>
+                  <span class="activity__text">Sentiment indicator flipped bullish</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="about">
+        <div class="container">
+          <header class="section__header">
+            <h2 class="section__title">About BTC Advance</h2>
+            <p class="section__subtitle">
+              A lightweight front-end experience built to work with your AI and trading services. Start from the dashboard and extend as needed.
+            </p>
+          </header>
+
+          <div class="grid grid--2">
+            <div>
+              <h3>Flexible architecture</h3>
+              <p>
+                The front-end is designed to work with a modular backend. Plug in data sources, AI models, or trading APIs without changing the UI.
+              </p>
+            </div>
+            <div>
+              <h3>Clean design</h3>
+              <p>
+                Component-based styling keeps the interface consistent and easy to adapt. A single stylesheet controls spacing, typography, and responsive layout.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--cta" id="get-started">
+        <div class="container">
+          <h2 class="section__title">Ready to get started?</h2>
+          <p class="section__subtitle">
+            Clone the repo, run the backend services, and open the dashboard to begin tracking Bitcoin signals.
+          </p>
+          <a class="button button--primary button--large" href="#hero">Launch Dashboard</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p class="site-footer__note">© <span id="year"></span> BTC Advance. All rights reserved.</p>
+        <p class="site-footer__link">
+          Built with <a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js</a> + <a href="https://reactjs.org/" target="_blank" rel="noopener">React</a> (optional)
+        </p>
+        <p class="site-footer__status">
+          Backend status: <span id="backend-status">checking...</span>
+        </p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+      document.getElementById('year').textContent = new Date().getFullYear();
+
+      // If the page is opened directly as a file, point to a local backend.
+      const apiBase = window.location.protocol === 'file:' ? 'http://localhost:3001' : '';
+
+      async function safeFetch(endpoint) {
+        try {
+          const res = await fetch(`${apiBase}${endpoint}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (error) {
+          console.warn('Fetch failed: ', endpoint, error);
+          return null;
+        }
+      }
+
+      function setText(id, value) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value ?? '—';
+      }
+
+      let priceChart = null;
+
+      function createPriceChart({ labels = [], values = [] } = {}) {
+        const canvas = document.getElementById('price-chart');
+        if (!canvas) return;
+
+        const ctx = canvas.getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        gradient.addColorStop(0, 'rgba(14, 240, 177, 0.35)');
+        gradient.addColorStop(1, 'rgba(14, 240, 177, 0.05)');
+
+        const config = {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Price',
+                data: values,
+                borderColor: 'rgba(14, 240, 177, 0.9)',
+                backgroundColor: gradient,
+                borderWidth: 2,
+                fill: true,
+                tension: 0.2,
+                pointRadius: 0,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                mode: 'index',
+                intersect: false,
+                callbacks: {
+                  label: (context) => `Price: $${context.parsed.y.toFixed(2)}`,
+                },
+              },
+            },
+            scales: {
+              x: {
+                display: false,
+              },
+              y: {
+                display: false,
+              },
+            },
+          },
+        };
+
+        if (priceChart) {
+          priceChart.data.labels = labels;
+          priceChart.data.datasets[0].data = values;
+          priceChart.update();
+        } else {
+          priceChart = new Chart(ctx, config);
+        }
+      }
+
+      function updateMarketSnapshot(snapshot) {
+        if (!snapshot) return;
+        setText('market-price', snapshot.price ?? '—');
+        setText('market-change', snapshot.change ?? '—');
+        setText('market-signal', snapshot.signal ?? '—');
+
+        const changeEl = document.getElementById('market-change');
+        if (changeEl) {
+          changeEl.classList.toggle('stat__value--positive', snapshot.change?.toString().includes('+'));
+          changeEl.classList.toggle('stat__value--negative', snapshot.change?.toString().includes('-'));
+        }
+
+        if (snapshot.chart) {
+          createPriceChart({ labels: snapshot.chart.labels, values: snapshot.chart.values });
+        }
+      }
+
+      function updatePerformance(perf = {}) {
+        setText('perf-net-pnl', perf.netPnl ?? '—');
+        setText('perf-win-rate', perf.winRate ? `${perf.winRate}%` : '—');
+        setText('perf-drawdown', perf.maxDrawdown ? `${perf.maxDrawdown}%` : '—');
+      }
+
+      function renderTrades(trades = []) {
+        const tbody = document.getElementById('positions-body');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        if (!trades.length) {
+          const row = document.createElement('tr');
+          row.innerHTML = `<td colspan="4" style="text-align:center; opacity:0.7; padding: 1rem;">No active positions</td>`;
+          tbody.appendChild(row);
+          return;
+        }
+
+        trades.forEach((trade) => {
+          const row = document.createElement('tr');
+          const changeClass = trade.unrealized && trade.unrealized.toString().startsWith('-') ? 'table__negative' : 'table__positive';
+
+          row.innerHTML = `
+            <td>${trade.symbol ?? '—'}</td>
+            <td>${trade.entry ?? '—'}</td>
+            <td>${trade.size ?? '—'}</td>
+            <td class="${changeClass}">${trade.unrealized ?? '—'}</td>
+          `;
+          tbody.appendChild(row);
+        });
+      }
+
+      function renderActivity(events = []) {
+        const list = document.getElementById('activity-list');
+        if (!list) return;
+        list.innerHTML = '';
+
+        if (!events.length) {
+          const item = document.createElement('li');
+          item.className = 'activity__item';
+          item.innerHTML = '<span class="activity__time">—</span><span class="activity__text">No recent activity</span>';
+          list.appendChild(item);
+          return;
+        }
+
+        events.forEach((event) => {
+          const item = document.createElement('li');
+          item.className = 'activity__item';
+          item.innerHTML = `
+            <span class="activity__time">${event.time ?? '—'}</span>
+            <span class="activity__text">${event.text ?? '—'}</span>
+          `;
+          list.appendChild(item);
+        });
+      }
+
+      async function refreshData() {
+        const status = await safeFetch('/api/status');
+        setText('backend-status', status?.status === 'running' ? 'running' : 'offline');
+
+        const perf = await safeFetch('/api/performance');
+        if (perf) updatePerformance(perf.performance);
+
+        const trades = await safeFetch('/api/trades');
+        if (trades) {
+          renderTrades(trades.trades);
+          renderActivity(trades.trades.map((t) => ({
+            time: t.time ?? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            text: `Executed ${t.side ?? 'trade'} ${t.symbol ?? ''}`,
+          })));
+        }
+
+        const market = await safeFetch('/api/market');
+        if (market) updateMarketSnapshot(market);
+      }
+
+      refreshData();
+      setInterval(refreshData, 30000); // refresh every 30s
+    </script>
+  </body>
+</html>

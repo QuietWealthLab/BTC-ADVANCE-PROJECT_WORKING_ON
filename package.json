@@ -1,0 +1,27 @@
+{
+  "name": "btc-trading-monorepo",
+  "version": "1.0.0",
+  "description": "AI-powered Bitcoin trading system monorepo with Turborepo",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "start": "turbo run start",
+    "test": "turbo run test --parallel",
+    "lint": "turbo run lint --parallel",
+    "clean": "turbo clean && rm -rf node_modules",
+    "dev:backend": "turbo run dev --filter=@btc-trading/backend",
+    "dev:frontend": "turbo run dev --filter=@btc-trading/frontend",
+    "start:backend": "turbo run start --filter=@btc-trading/backend",
+    "start:frontend": "turbo run start --filter=@btc-trading/frontend",
+    "backtest": "turbo run backtest --filter=@btc-trading/backend",
+    "generate-data": "turbo run generate-data --filter=@btc-trading/backend"
+  },
+  "devDependencies": {
+    "turbo": "^1.12.4",
+    "concurrently": "^8.2.0"
+  }
+}

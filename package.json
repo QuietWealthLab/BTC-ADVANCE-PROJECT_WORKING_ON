@@ -1,7 +1,7 @@
 {
   "name": "btc-trading-monorepo",
-  "version": "2.0.0",
-  "description": "AI-powered Bitcoin trading system with Turbo Repo, Next.js, Express, TypeScript, and Drizzle ORM",
+  "version": "1.0.0",
+  "description": "AI-powered Bitcoin trading system monorepo with Turborepo",
   "private": true,
   "workspaces": [
     "packages/*"
@@ -12,11 +12,7 @@
     "start": "turbo run start",
     "test": "turbo run test --parallel",
     "lint": "turbo run lint --parallel",
-    "format": "turbo run format --parallel",
-    "type-check": "turbo run type-check --parallel",
-    "clean": "turbo clean && rm -rf node_modules packages/*/node_modules",
-    "db:migrate": "turbo run db:migrate --filter=@btc-trading/backend",
-    "db:studio": "turbo run db:studio --filter=@btc-trading/backend",
+    "clean": "turbo clean && rm -rf node_modules",
     "dev:backend": "turbo run dev --filter=@btc-trading/backend",
     "dev:frontend": "turbo run dev --filter=@btc-trading/frontend",
     "start:backend": "turbo run start --filter=@btc-trading/backend",
@@ -25,9 +21,7 @@
     "generate-data": "turbo run generate-data --filter=@btc-trading/backend"
   },
   "devDependencies": {
-    "turbo": "^2.0.0",
-    "typescript": "^5.3.0",
-    "@types/node": "^20.0.0"
-  },
-  "packageManager": "npm@10.0.0"
+    "turbo": "^1.12.4",
+    "concurrently": "^8.2.0"
+  }
 }

@@ -1,103 +1,444 @@
-# AI-Powered Bitcoin Trading System - Turborepo Monorepo
+# BTC Trading System - Turbo Repo v2.0
 
-This is a production-grade AI-powered Bitcoin trading system with multi-layer confirmation, strict risk management, and Turborepo monorepo architecture.
+A production-ready, AI-powered Bitcoin trading system built with modern technologies: **Turbo Repo, Next.js, Express, TypeScript, Drizzle ORM, and Python**.
 
-## 📦 Project Structure
+## 🏗️ Architecture
+
+### Tech Stack
+
+| Component | Technology | Purpose |
+|-----------|-----------|---------|
+| **Monorepo** | Turbo Repo v2.0 | Fast, optimized monorepo management |
+| **Frontend** | Next.js 14 + TypeScript | Modern React dashboard with server components |
+| **Backend** | Express.js + TypeScript | RESTful API with WebSocket support |
+| **Database** | PostgreSQL + Drizzle ORM | Type-safe database layer with migrations |
+| **AI Service** | Python FastAPI | ML predictions for trading signals |
+| **Styling** | Tailwind CSS | Utility-first CSS framework |
+| **Package Manager** | npm workspaces | Monorepo dependency management |
+
+## 📁 Project Structure
 
 ```
-.
+BTC ADVANCE PROJECT/
 ├── packages/
-│   ├── backend/          # Express.js backend server (@btc-trading/backend)
-│   └── frontend/         # Next.js React frontend dashboard (@btc-trading/frontend)
-├── ai-service/           # Python FastAPI microservice
-├── turbo.json            # Turborepo configuration
-├── package.json          # Root monorepo configuration
-└── README.md             # This file
+│   ├── backend/              # Express + TypeScript + Drizzle ORM
+│   │   ├── src/
+│   │   │   ├── index.ts      # Main server entry
+│   │   │   ├── db/           # Database setup & migrations
+│   │   │   ├── routes/       # API endpoints
+│   │   │   ├── services/     # Business logic
+│   │   │   ├── middleware/   # Auth, logging, etc.
+│   │   │   └── utils/        # Helper functions
+│   │   ├── package.json
+│   │   ├── tsconfig.json
+│   │   ├── drizzle.config.ts # Drizzle ORM config
+│   │   └── .eslintrc.cjs     # ESLint config
+│   │
+│   └── frontend/             # Next.js 14 + TypeScript
+│       ├── src/
+│       │   ├── app/          # App Router pages
+│       │   ├── components/   # React components
+│       │   └── styles/       # Global styles
+│       ├── package.json
+│       ├── tsconfig.json
+│       ├── next.config.js
+│       ├── tailwind.config.js
+│       └── .eslintrc.cjs
+│
+├── ai-service/               # Python FastAPI
+│   ├── app.py               # FastAPI server
+│   ├── model.py             # ML model class
+│   ├── train.py             # Training script
+│   └── requirements.txt      # Python dependencies
+│
+├── package.json             # Root monorepo config
+├── turbo.json               # Turbo pipeline config
+├── .env.example             # Environment variables template
+└── README.md                # This file
 ```
-
-## Architecture
-
-- **Frontend**: Next.js React dashboard (packages/frontend)
-- **Backend**: Node.js + Express (packages/backend)
-  - Market data fetching from Bybit API
-  - Technical indicator calculations
-  - Trading strategy evaluation
-  - Risk management
-  - WebSocket support for real-time data
-- **AI Service**: Python + FastAPI (ai-service)
-  - ML model for directional predictions
-  - Confidence scoring
-- **Build Tool**: Turborepo for optimized builds and caching
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 
-- Node.js v16+ (with npm 8+)
-- Python 3.11+
-- Bybit API keys (optional, for live trading)
+- **Node.js** v18+ (with npm 10+)
+- **Python** 3.11+
+- **PostgreSQL** 14+ (for database)
+- **Git** for version control
 
 ### Installation
 
+1. **Clone and navigate to the project:**
 ```bash
-# Navigate to project root
-cd path/to/BTC\ ADVANCE\ PROJECT
+cd "BTC ADVANCE PROJECT"
+```
 
-# Install all dependencies (including all workspaces)
+2. **Install root dependencies:**
+```bash
 npm install
-
-# Or use turbo directly
-npx turbo install
 ```
 
-### Development Mode
+3. **Create environment file:**
+```bash
+cp .env.example .env.local
+```
+
+4. **Update `.env.local` with your configuration:**
+```env
+DATABASE_URL=postgresql://user:password@localhost:5432/btc_trading
+AI_SERVICE_URL=http://localhost:8000
+PORT=3001
+NODE_ENV=development
+```
+
+5. **Setup Python AI service:**
+```bash
+cd ai-service
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+6. **Create PostgreSQL database:**
+```bash
+createdb btc_trading
+```
+
+## 🔧 Development
+
+### Start All Services
 
 ```bash
-# Start all packages in parallel (frontend + backend)
 npm run dev
-
-# Or start them individually:
-npm run dev:backend  # Only backend (http://localhost:3001)
-npm run dev:frontend # Only frontend (http://localhost:3000)
 ```
 
-### Production Build & Start
+This runs in parallel:
+- **Backend**: http://localhost:3001
+- **Frontend**: http://localhost:3000
+- **AI Service**: http://localhost:8000
 
-```bash
-# Build all packages
-npm run build
-
-# Start backend server
-npm run start:backend
-
-# Start frontend (separate terminal)
-npm run start:frontend
-```
-
-## 📋 Available Commands
-
-### Root Level Scripts
-
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start all packages in dev mode (parallel) |
-| `npm run dev:backend` | Start backend development server |
-| `npm run dev:frontend` | Start frontend development server |
-| `npm run start:backend` | Start backend (production mode) |
-| `npm run start:frontend` | Start frontend (production mode) |
-| `npm run build` | Build all packages |
-| `npm run backtest` | Run backtesting analysis |
-| `npm run generate-data` | Generate synthetic historical data |
-| `npm run test` | Run tests in all packages |
-| `npm run lint` | Lint all packages |
-| `npm run clean` | Clean build artifacts and node_modules |
-
-### Workspace-Specific Commands
+### Start Individual Services
 
 ```bash
 # Backend only
 npm run dev:backend
+
+# Frontend only
+npm run dev:frontend
+
+# AI Service only (from ai-service directory)
+cd ai-service
+python -m uvicorn app:app --reload
+```
+
+### Database Management
+
+```bash
+# Run migrations
+npm run db:migrate
+
+# View database in Drizzle Studio
+npm run db:studio
+```
+
+### Code Quality
+
+```bash
+# Type checking
+npm run type-check
+
+# Linting
+npm run lint
+
+# Format code
+npm run format
+```
+
+## 📦 API Documentation
+
+### Backend Routes
+
+#### Market Data
+- `GET /api/market/latest` - Get latest market prices
+- `GET /api/market/ohlcv/:symbol` - Get OHLCV data
+- `POST /api/market/subscribe` - Subscribe to market updates
+
+#### Trading
+- `POST /api/trading/execute` - Execute a trade
+- `GET /api/trading/open` - Get open trades
+- `POST /api/trading/close/:id` - Close a trade
+
+#### Trading Signals
+- `GET /api/signals` - Get all signals
+- `POST /api/signals` - Create new signal
+- `GET /api/signals/:id` - Get signal details
+
+#### Technical Indicators
+- `POST /api/indicators/calculate` - Calculate indicators from OHLCV data
+
+#### Users
+- `POST /api/users/register` - Register user
+- `POST /api/users/login` - User login
+- `GET /api/users/profile/:id` - Get user profile
+- `PUT /api/users/settings/:id` - Update settings
+
+### AI Service Endpoints
+
+#### Predictions
+- `POST /predict` - Single prediction
+- `POST /predict/batch` - Batch predictions
+- `GET /health` - Health check
+- `GET /model/info` - Model information
+
+## 🗄️ Database Schema
+
+### Users Table
+- `id` (PK)
+- `email` (unique)
+- `username` (unique)
+- `password_hash`
+- `api_key`, `api_secret`
+- `is_active`
+- `created_at`, `updated_at`
+
+### Trading Signals Table
+- `id` (PK)
+- `user_id` (FK)
+- `symbol`
+- `direction` (BUY/SELL/HOLD)
+- `confidence` (0.0-1.0)
+- `entry_price`, `exit_price`
+- `stop_loss`, `take_profit`
+- `status` (PENDING/ACTIVE/CLOSED)
+- `pnl` (profit/loss)
+- `created_at`, `closed_at`
+
+### Trades Table
+- `id` (PK)
+- `signal_id` (FK)
+- `user_id` (FK)
+- `symbol`
+- `trade_type` (BUY/SELL)
+- `quantity`, `entry_price`, `exit_price`
+- `profit`, `profit_percent`
+- `status` (OPEN/CLOSED)
+- `created_at`, `closed_at`
+
+### Technical Indicators Table
+- `id` (PK)
+- `pair_id` (FK)
+- EMA values (9, 21, 50, 200)
+- RSI, MACD line/signal/histogram
+- ATR, volume_change, momentum
+- `created_at`
+
+## 🤖 Machine Learning
+
+### Training the Model
+
+```bash
+cd ai-service
+python train.py
+```
+
+The trainer will:
+1. Load historical OHLCV data from CSV
+2. Calculate technical indicators (EMA, RSI, MACD, ATR)
+3. Generate training labels (BUY/SELL/HOLD)
+4. Train a Random Forest classifier
+5. Save model to `model.pkl`
+
+### Model Features
+
+```python
+[
+    'ema9', 'ema21', 'ema50', 'ema200',  # Exponential Moving Averages
+    'rsi',                                 # Relative Strength Index
+    'macd_line', 'macd_signal', 'macd_histogram',  # MACD
+    'atr',                                 # Average True Range
+    'volume_change',                       # Volume percentage change
+    'momentum',                            # Price momentum
+    'close'                                # Close price
+]
+```
+
+### Fallback Strategy
+
+If the ML model isn't available, the system uses rule-based predictions:
+- EMA crossovers (9, 21, 50 MA alignment)
+- RSI levels (< 30 = oversold, > 70 = overbought)
+- MACD signal line crossovers
+
+## 🔐 Security
+
+### Implemented
+- JWT authentication for API endpoints
+- Password hashing (bcrypt ready)
+- API key management for trading
+- Environment variable configuration
+- CORS middleware
+- Input validation (Zod ready)
+
+### Recommended Additions
+- Rate limiting
+- Request signing for trading endpoints
+- IP whitelisting
+- 2FA for user accounts
+- Encrypted API secrets storage
+
+## 📊 Trading Features
+
+### Multi-Layer Confirmation
+- EMA trend analysis
+- RSI momentum indicators
+- MACD signal confirmation
+- ATR volatility assessment
+
+### Risk Management
+- Stop-loss orders
+- Take-profit targets
+- Position sizing
+- Risk level configuration
+
+### Data Support
+- Historical OHLCV data (CSV)
+- Real-time WebSocket updates
+- Bybit API integration ready
+- Customizable timeframes
+
+## 🚢 Production Deployment
+
+### Build for Production
+
+```bash
+npm run build
+```
+
+### Environment Setup
+
+Create `.env.production` with:
+```env
+NODE_ENV=production
+DATABASE_URL=postgresql://...
+AI_SERVICE_URL=https://ai-service.example.com
+NEXT_PUBLIC_API_URL=https://api.example.com
+```
+
+### Start Production Services
+
+```bash
 npm run start:backend
+npm run start:frontend
+```
+
+### Docker Deployment
+
+Create `Dockerfile` for each service (coming soon).
+
+## 📈 Performance Optimization
+
+### Turbo Repo Benefits
+- Incremental builds (only changed packages)
+- Shared task caching
+- Parallel execution
+- Dependency graph optimization
+
+### Caching
+- Build artifacts cached
+- Database query caching ready
+- Frontend static generation
+- API response caching
+
+## 🧪 Testing
+
+```bash
+# Run all tests
+npm run test
+
+# Watch mode
+npm run test -- --watch
+```
+
+## 📝 Scripting
+
+```bash
+# Backtest trading strategy
+npm run backtest
+
+# Generate synthetic training data
+npm run generate-data
+
+# Clean all builds
+npm run clean
+```
+
+## 🐛 Troubleshooting
+
+### Backend won't start
+```bash
+# Check if port 3001 is available
+# Clear cache and reinstall
+npm run clean
+npm install
+```
+
+### Database connection error
+```bash
+# Verify PostgreSQL is running
+psql -U user -d btc_trading -c "SELECT 1"
+
+# Check DATABASE_URL in .env.local
+```
+
+### AI service not responding
+```bash
+# Verify Python environment
+which python3
+
+# Check if uvicorn is installed
+pip list | grep uvicorn
+
+# Run manually to see errors
+cd ai-service && python -m uvicorn app:app --reload
+```
+
+## 📚 Learning Resources
+
+- [Turbo Repo Docs](https://turbo.build)
+- [Next.js Docs](https://nextjs.org/docs)
+- [Express.js Guide](https://expressjs.com)
+- [Drizzle ORM](https://orm.drizzle.team)
+- [FastAPI](https://fastapi.tiangolo.com)
+- [Technical Analysis](https://www.investopedia.com/terms/t/technicalanalysis.asp)
+
+## 📄 License
+
+MIT License - Feel free to use this project for learning and trading!
+
+## 🤝 Contributing
+
+Contributions welcome! Please:
+1. Fork the repository
+2. Create feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit changes (`git commit -m 'Add amazing feature'`)
+4. Push to branch (`git push origin feature/amazing-feature`)
+5. Open Pull Request
+
+## ⬆️ Next Steps
+
+- [ ] Add authentication with JWT
+- [ ] Implement live trading with Bybit API
+- [ ] Add WebSocket real-time updates
+- [ ] Create comprehensive test suite
+- [ ] Deploy to cloud (AWS/GCP/Azure)
+- [ ] Add Docker Compose setup
+- [ ] Enhance ML model with more features
+- [ ] Add portfolio analytics dashboard
+- [ ] Implement risk metrics and reporting
+
+---
+
+**Happy Trading! 🚀📈**
 npm run backtest
 npm run generate-data --filter=@btc-trading/backend
 

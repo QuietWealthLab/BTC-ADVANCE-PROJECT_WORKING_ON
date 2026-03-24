@@ -12,46 +12,33 @@ export default function Layout({ children }) {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'radial-gradient(circle at top, rgba(14,240,177,0.14), transparent 55%), radial-gradient(circle at bottom, rgba(100,217,255,0.12), transparent 55%), linear-gradient(180deg, #070a11 0%, #050610 55%, #03040b 100%)' }}>
-      <header style={{ padding: '1rem 1.5rem', borderBottom: '1px solid rgba(255,255,255,0.12)', backdropFilter: 'blur(12px)' }}>
-        <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: 1200, margin: '0 auto' }}>
-          <Link href="/dashboard" style={{ color: '#fff', fontWeight: 700, fontSize: '1.2rem', textDecoration: 'none' }}>
+    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900">
+      <header className="border-b border-white border-opacity-12 backdrop-blur-md">
+        <nav className="flex items-center justify-between max-w-6xl mx-auto px-5 py-4">
+          <Link href="/dashboard" className="text-white font-bold text-xl no-underline">
             BTC Advance
           </Link>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-            <Link
-              href="/dashboard"
-              style={{ color: 'rgba(242,245,255,0.85)', fontWeight: 500, textDecoration: 'none' }}
-            >
+          <div className="flex items-center gap-5">
+            <Link href="/dashboard" className="text-white/85 font-medium no-underline hover:text-white transition">
               Dashboard
             </Link>
-            <Link
-              href="/settings"
-              style={{ color: 'rgba(242,245,255,0.85)', fontWeight: 500, textDecoration: 'none' }}
-            >
+            <Link href="/settings" className="text-white/85 font-medium no-underline hover:text-white transition">
               Settings
             </Link>
 
             {user ? (
               <>
-                <span style={{ color: 'rgba(242,245,255,0.75)', fontSize: '0.9rem' }}>Signed in as {user.username}</span>
+                <span className="text-white/75 text-sm">Signed in as {user.username}</span>
                 <button
                   onClick={handleLogout}
-                  style={{
-                    padding: '0.5rem 1rem',
-                    borderRadius: 999,
-                    border: '1px solid rgba(255,255,255,0.18)',
-                    background: 'rgba(255,255,255,0.05)',
-                    color: '#fff',
-                    cursor: 'pointer',
-                  }}
+                  className="px-4 py-2 rounded-full border border-white border-opacity-20 bg-white bg-opacity-5 text-white cursor-pointer hover:bg-opacity-10 transition"
                 >
                   Sign out
                 </button>
               </>
             ) : (
-              <Link href="/login" style={{ color: '#fff', textDecoration: 'none', fontWeight: 600 }}>
+              <Link href="/login" className="text-white no-underline font-semibold hover:text-gray-200 transition">
                 Sign in
               </Link>
             )}
@@ -59,9 +46,9 @@ export default function Layout({ children }) {
         </nav>
       </header>
 
-      <main style={{ maxWidth: 1200, margin: '2rem auto', padding: '0 1.25rem' }}>{children}</main>
+      <main className="max-w-6xl mx-auto my-8 px-5">{children}</main>
 
-      <footer style={{ padding: '2rem 1.25rem', textAlign: 'center', color: 'rgba(242,245,255,0.6)', fontSize: '0.9rem' }}>
+      <footer className="py-8 px-5 text-center text-white/60 text-sm">
         © {new Date().getFullYear()} BTC Advance – built with Next.js & Node
       </footer>
     </div>

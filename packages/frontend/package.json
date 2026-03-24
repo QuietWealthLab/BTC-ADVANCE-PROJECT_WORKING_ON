@@ -1,25 +1,24 @@
 {
   "name": "@btc-trading/frontend",
-  "version": "2.0.0",
-  "description": "Next.js frontend with TypeScript",
+  "version": "1.0.0",
+  "description": "Frontend dashboard for Bitcoin trading system",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint src --ext .ts,.tsx",
-    "type-check": "tsc --noEmit",
-    "format": "prettier --write src"
+    "clean": "rm -rf .next node_modules"
   },
   "dependencies": {
-    "axios": "^1.6.0",
-    "lightweight-charts": "^4.1.1",
     "next": "^14.0.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "recharts": "^2.8.0"
+    "axios": "^1.6.0",
+    "recharts": "^2.8.0",
+    "lightweight-charts": "^4.1.1"
   },
   "devDependencies": {
-    "@types/react": "19.2.14",
-    "typescript": "5.9.3"
+    "tailwindcss": "^3.3.0",
+    "postcss": "^8.4.24",
+    "autoprefixer": "^10.4.14"
   }
 }

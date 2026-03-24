@@ -2,7 +2,7 @@ import { AuthProvider } from '../context/AuthContext';
 import { WSProvider } from '../context/WSContext';
 import Layout from '../components/Layout';
 
-import '../styles/globals.css';
+import '../src/styles/globals.css';
 
 export default function App({ Component, pageProps }) {
   return (

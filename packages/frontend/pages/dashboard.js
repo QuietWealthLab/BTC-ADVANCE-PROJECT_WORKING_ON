@@ -33,9 +33,9 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <header style={{ marginBottom: '2rem' }}>
-        <h1 style={{ margin: 0, fontSize: '2.2rem' }}>BTC Advance Dashboard</h1>
-        <p style={{ marginTop: '0.5rem', color: 'rgba(242,245,255,0.7)' }}>
+      <header className="mb-8">
+        <h1 className="text-4xl font-bold m-0">BTC Advance Dashboard</h1>
+        <p className="mt-2 text-gray-400">
           Track live market data, execute orders, and review your performance.
         </p>
       </header>
@@ -43,49 +43,22 @@ export default function DashboardPage() {
       <MarketSnapshot />
 
       {performance && (
-        <section style={{ marginBottom: '2.5rem' }}>
-          <h2 style={{ marginBottom: '1rem' }}>Performance</h2>
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <div
-              style={{
-                flex: '1 1 220px',
-                padding: '1.5rem',
-                borderRadius: 18,
-                background: 'rgba(255,255,255,0.06)',
-                border: '1px solid rgba(255,255,255,0.12)',
-                boxShadow: '0 18px 40px rgba(0,0,0,0.35)',
-              }}
-            >
-              <h3 style={{ margin: 0, fontSize: '1.15rem' }}>Net P&L</h3>
-              <p style={{ margin: '0.5rem 0 0', fontSize: '1.8rem', fontWeight: 700 }}>${performance.netPnl}</p>
+        <section className="mb-10">
+          <h2 className="mb-4 text-2xl font-semibold">Performance</h2>
+          <div className="flex gap-4 flex-wrap">
+            <div className="flex-1 min-w-[220px] p-6 rounded-xl bg-white bg-opacity-6 border border-white border-opacity-12 shadow-xl">
+              <h3 className="m-0 text-lg">Net P&L</h3>
+              <p className="mt-2 text-3xl font-bold">${performance.netPnl}</p>
             </div>
 
-            <div
-              style={{
-                flex: '1 1 220px',
-                padding: '1.5rem',
-                borderRadius: 18,
-                background: 'rgba(255,255,255,0.06)',
-                border: '1px solid rgba(255,255,255,0.12)',
-                boxShadow: '0 18px 40px rgba(0,0,0,0.35)',
-              }}
-            >
-              <h3 style={{ margin: 0, fontSize: '1.15rem' }}>Win Rate</h3>
-              <p style={{ margin: '0.5rem 0 0', fontSize: '1.8rem', fontWeight: 700 }}>{performance.winRate}%</p>
+            <div className="flex-1 min-w-[220px] p-6 rounded-xl bg-white bg-opacity-6 border border-white border-opacity-12 shadow-xl">
+              <h3 className="m-0 text-lg">Win Rate</h3>
+              <p className="mt-2 text-3xl font-bold">{performance.winRate}%</p>
             </div>
 
-            <div
-              style={{
-                flex: '1 1 220px',
-                padding: '1.5rem',
-                borderRadius: 18,
-                background: 'rgba(255,255,255,0.06)',
-                border: '1px solid rgba(255,255,255,0.12)',
-                boxShadow: '0 18px 40px rgba(0,0,0,0.35)',
-              }}
-            >
-              <h3 style={{ margin: 0, fontSize: '1.15rem' }}>Trades</h3>
-              <p style={{ margin: '0.5rem 0 0', fontSize: '1.8rem', fontWeight: 700 }}>{performance.totalTrades}</p>
+            <div className="flex-1 min-w-[220px] p-6 rounded-xl bg-white bg-opacity-6 border border-white border-opacity-12 shadow-xl">
+              <h3 className="m-0 text-lg">Trades</h3>
+              <p className="mt-2 text-3xl font-bold">{performance.totalTrades}</p>
             </div>
           </div>
         </section>

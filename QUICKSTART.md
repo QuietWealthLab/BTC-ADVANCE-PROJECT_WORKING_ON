@@ -1,22 +1,109 @@
-# 🚀 Quick Start Guide - BTC Trading Monorepo
+# Quick Start Guide - BTC Trading System v2.0
 
-## Installation (First Time Only)
+## 1️⃣ Initial Setup (5 minutes)
 
-```bash
+### Windows PowerShell
+```powershell
+# Navigate to project
 cd "C:\Users\bride\Desktop\BTC ADVANCE PROJECT"
+
+# Install dependencies
 npm install
+
+# Copy environment template
+Copy-Item .env.example .env.local
 ```
 
-## Daily Development
+### macOS/Linux
+```bash
+cd ~/Desktop/BTC\ ADVANCE\ PROJECT
+npm install
+cp .env.example .env.local
+```
 
-### Start Everything (Frontend + Backend)
+## 2️⃣ Database Setup (3 minutes)
+
+Create PostgreSQL database:
+```bash
+createdb btc_trading
+```
+
+Update `.env.local`:
+```env
+DATABASE_URL=postgresql://postgres:password@localhost:5432/btc_trading
+```
+
+## 3️⃣ Python Environment (2 minutes)
+
+```bash
+cd ai-service
+python -m venv venv
+
+# Windows:
+venv\Scripts\activate
+# macOS/Linux:
+source venv/bin/activate
+
+pip install -r requirements.txt
+cd ..
+```
+
+## 4️⃣ Start All Services (1 minute)
+
 ```bash
 npm run dev
 ```
 
-Then open:
+Then open in browser:
 - **Frontend**: http://localhost:3000
-- **Backend**: http://localhost:3001/api/status
+- **Backend**: http://localhost:3001/api/health
+- **AI Service**: http://localhost:8000/health
+
+## 📦 Quick Commands
+
+```bash
+npm run dev              # Start all services
+npm run dev:backend      # Backend only
+npm run dev:frontend     # Frontend only
+npm run type-check       # Check types
+npm run lint             # Check code quality
+npm run build            # Production build
+npm run clean            # Clean all artifacts
+npm run db:migrate       # Run migrations
+npm run db:studio        # Drizzle Studio
+```
+
+## 🆘 Troubleshooting
+
+**Port in use?**
+```bash
+# Windows
+netstat -ano | findstr :3001
+taskkill /PID <PID> /F
+
+# macOS/Linux
+lsof -i :3001
+kill -9 <PID>
+```
+
+**DB connection error?**
+```bash
+# Verify PostgreSQL
+psql -U postgres -c "SELECT 1"
+
+# Check connection string in .env.local
+```
+
+**Module errors?**
+```bash
+npm install
+npm run clean
+npm install
+```
+
+---
+
+**Full documentation**: Read [README.md](./README.md)
 
 ### Separate Terminals (Alternative)
 

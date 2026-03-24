@@ -1,223 +1,377 @@
+"""
+FastAPI AI Engine for Trading Signals
+- Receives market data (price, RSI, EMA)
+- Predicts trading signals (BUY/SELL/HOLD)
+- Returns confidence scores
+
+Usage:
+    uvicorn app:app --reload --host 0.0.0.0 --port 8000
+
+API Endpoint:
+    POST /predict
+    
+Request:
+    {
+        "price": 68000.50,
+        "rsi": 35.2,
+        "ema": 67500.00
+    }
+
+Response:
+    {
+        "signal": "BUY",
+        "confidence": 0.85,
+        "reasoning": "RSI oversold + EMA bullish"
+    }
+"""
+
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-import numpy as np
-import joblib
-import os
 from typing import Optional
 import logging
+import os
+from datetime import datetime
+from dotenv import load_dotenv
+import numpy as np
 
-# Setup logging
-logging.basicConfig(level=logging.INFO)
+# Load environment variables
+load_dotenv()
+
+# Initialize FastAPI app
+app = FastAPI(
+    title="BTC Trading AI",
+    description="AI-powered trading signal generator",
+    version="1.0.0"
+)
+
+# Logging configuration
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler('ai_service.log'),
+        logging.StreamHandler()
+    ]
+)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(
-    title="BTC Trading AI Service",
-    description="AI-powered prediction service for Bitcoin trading",
-    version="2.0.0"
-)
 
-# Add CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# ========================
+# Data Models
+# ========================
 
-# Load the trained model
-MODEL_PATH = os.getenv('MODEL_PATH', 'model.pkl')
-try:
-    model = joblib.load(MODEL_PATH)
-    logger.info(f"Model loaded from {MODEL_PATH}")
-except FileNotFoundError:
-    logger.warning(f"Model not found at {MODEL_PATH}, using dummy model for development")
-    model = None
-
-# Request/Response models
-class PredictionRequest(BaseModel):
-    """Technical indicators for prediction"""
-    ema9: float
-    ema21: float
-    ema50: float
-    ema200: float
+class MarketData(BaseModel):
+    """Market data for prediction"""
+    price: float
     rsi: float
-    macd_line: float
-    macd_signal: float
-    macd_histogram: float
-    atr: float
-    volume_change: float
-    momentum: float
-    close: float
+    ema: float
+    
+    class Config:
+        example = {
+            "price": 68000.50,
+            "rsi": 35.2,
+            "ema": 67500.00
+        }
+
 
 class PredictionResponse(BaseModel):
-    """Prediction response from AI model"""
-    direction: str  # BUY, SELL, HOLD
-    confidence: float  # 0.0 to 1.0
-    probability: dict  # Probability for each class
-    model_version: str
+    """Trading signal prediction"""
+    signal: str  # BUY, SELL, HOLD
+    confidence: float  # 0-1
+    reasoning: str
+    timestamp: str
 
-class HealthResponse(BaseModel):
-    """Health check response"""
-    status: str
-    model_loaded: bool
-    version: str
 
-# Health check endpoint
-@app.get("/health", response_model=HealthResponse)
-async def health_check():
-    """Check service health status"""
-    return HealthResponse(
-        status="healthy",
-        model_loaded=model is not None,
-        version="2.0.0"
-    )
+# ========================
+# AI Strategy
+# ========================
 
-# Prediction endpoint
-@app.post("/predict", response_model=PredictionResponse)
-async def predict(request: PredictionRequest):
+class TradingStrategyAI:
     """
-    Make a prediction based on technical indicators.
+    AI-powered trading strategy
+    - Simple neural network-inspired logic
+    - RSI + EMA analysis
+    - Adaptive confidence scoring
+    """
+    
+    def __init__(self):
+        self.price_history = []
+        self.signal_history = []
+        self.max_history = 100
+        logger.info("Trading Strategy AI initialized")
+    
+    def normalize(self, value: float, min_val: float, max_val: float) -> float:
+        """Normalize value to 0-1 range"""
+        if max_val == min_val:
+            return 0.5
+        return (value - min_val) / (max_val - min_val)
+    
+    def calculate_rsi_strength(self, rsi: float) -> tuple:
+        """
+        Calculate RSI strength signal
+        Returns: (signal, confidence)
+        """
+        if rsi < 30:
+            return "BUY", min(1.0, (30 - rsi) / 30)  # Oversold
+        elif rsi > 70:
+            return "SELL", min(1.0, (rsi - 70) / 30)  # Overbought
+        else:
+            return "NEUTRAL", 0.3
+    
+    def calculate_ema_signal(self, price: float, ema: float) -> tuple:
+        """
+        Calculate EMA crossover signal
+        Returns: (signal, confidence)
+        """
+        diff = price - ema
+        diff_percent = (diff / ema) * 100
+        
+        if diff_percent > 1.0:  # Price above EMA
+            strength = min(1.0, diff_percent / 5.0)  # Max 5% difference
+            return "BUY", strength * 0.7
+        elif diff_percent < -1.0:  # Price below EMA
+            strength = min(1.0, abs(diff_percent) / 5.0)
+            return "SELL", strength * 0.7
+        else:
+            return "NEUTRAL", 0.2
+    
+    def predict(self, price: float, rsi: float, ema: float) -> dict:
+        """
+        Generate trading signal based on market data
+        """
+        try:
+            # Store history
+            self.price_history.append(price)
+            if len(self.price_history) > self.max_history:
+                self.price_history.pop(0)
+            
+            # Get RSI and EMA signals
+            rsi_signal, rsi_conf = self.calculate_rsi_strength(rsi)
+            ema_signal, ema_conf = self.calculate_ema_signal(price, ema)
+            
+            # Combine signals
+            signal, confidence, reasoning = self.combine_signals(
+                rsi_signal, rsi_conf,
+                ema_signal, ema_conf,
+                price, rsi, ema
+            )
+            
+            # Store signal
+            self.signal_history.append(signal)
+            if len(self.signal_history) > self.max_history:
+                self.signal_history.pop(0)
+            
+            return {
+                "signal": signal,
+                "confidence": round(confidence, 2),
+                "reasoning": reasoning,
+                "rsi_signal": rsi_signal,
+                "ema_signal": ema_signal,
+                "rsi_confidence": round(rsi_conf, 2),
+                "ema_confidence": round(ema_conf, 2)
+            }
+        
+        except Exception as e:
+            logger.error(f"Prediction error: {str(e)}")
+            raise
+    
+    def combine_signals(self, rsi_signal, rsi_conf, ema_signal, ema_conf, price, rsi, ema):
+        """
+        Combine RSI and EMA signals with weighting
+        """
+        # Weights: RSI 40%, EMA 60%
+        rsi_weight = 0.4
+        ema_weight = 0.6
+        
+        # Strong BUY: Both signals agree on BUY
+        if rsi_signal == "BUY" and ema_signal == "BUY":
+            confidence = (rsi_conf * rsi_weight + ema_conf * ema_weight)
+            reasoning = f"Strong BUY: RSI oversold ({rsi:.0f}) + Price > EMA"
+            return "BUY", min(0.95, confidence + 0.15), reasoning
+        
+        # Strong SELL: Both signals agree on SELL
+        elif rsi_signal == "SELL" and ema_signal == "SELL":
+            confidence = (rsi_conf * rsi_weight + ema_conf * ema_weight)
+            reasoning = f"Strong SELL: RSI overbought ({rsi:.0f}) + Price < EMA"
+            return "SELL", min(0.95, confidence + 0.15), reasoning
+        
+        # BUY: RSI oversold (stronger signal)
+        elif rsi_signal == "BUY":
+            confidence = rsi_conf * rsi_weight + ema_conf * ema_weight * 0.5
+            reasoning = f"BUY: RSI oversold ({rsi:.0f})"
+            return "BUY", confidence, reasoning
+        
+        # SELL: RSI overbought (stronger signal)
+        elif rsi_signal == "SELL":
+            confidence = rsi_conf * rsi_weight + ema_conf * ema_weight * 0.5
+            reasoning = f"SELL: RSI overbought ({rsi:.0f})"
+            return "SELL", confidence, reasoning
+        
+        # EMA signals
+        elif ema_signal == "BUY":
+            reasoning = f"BUY: EMA bullish (price > EMA21)"
+            return "BUY", ema_conf, reasoning
+        
+        elif ema_signal == "SELL":
+            reasoning = f"SELL: EMA bearish (price < EMA21)"
+            return "SELL", ema_conf, reasoning
+        
+        # Default HOLD
+        else:
+            reasoning = "HOLD: No clear signal - waiting for confirmation"
+            return "HOLD", 0.5, reasoning
+
+
+# Initialize strategy
+strategy = TradingStrategyAI()
+
+
+# ========================
+# API Routes
+# ========================
+
+@app.get("/")
+async def root():
+    """Health check endpoint"""
+    return {
+        "name": "BTC Trading AI Engine",
+        "status": "running",
+        "version": "1.0.0"
+    }
+
+
+@app.get("/health")
+async def health():
+    """Health check"""
+    return {
+        "status": "healthy",
+        "timestamp": datetime.now().isoformat(),
+        "signal_count": len(strategy.signal_history)
+    }
+
+
+@app.get("/config")
+async def get_config():
+    """Get strategy configuration"""
+    return {
+        "strategy": "RSI + EMA21 Crossover",
+        "indicators": {
+            "rsi_period": 14,
+            "ema_period": 21,
+            "overbought_threshold": 70,
+            "oversold_threshold": 30
+        },
+        "rules": {
+            "buy": "RSI < 30 OR Price > EMA21",
+            "sell": "RSI > 70 OR Price < EMA21",
+            "hold": "No clear signal"
+        },
+        "weights": {
+            "rsi": 0.4,
+            "ema": 0.6
+        }
+    }
+
+
+@app.post("/predict", response_model=PredictionResponse)
+async def predict(market_data: MarketData):
+    """
+    Generate trading signal based on market data
+    
+    Args:
+        market_data: Price, RSI, EMA values
     
     Returns:
-        - direction: BUY, SELL, or HOLD
-        - confidence: Confidence score (0.0-1.0)
-        - probability: Probability distribution
+        Trading signal with confidence
     """
     try:
-        if model is None:
-            # Fallback to rule-based prediction if model not available
-            return rule_based_prediction(request)
+        # Validate input
+        if not 0 <= market_data.rsi <= 100:
+            raise HTTPException(
+                status_code=400,
+                detail="RSI must be between 0 and 100"
+            )
         
-        # Prepare features
-        features = np.array([[
-            request.ema9,
-            request.ema21,
-            request.ema50,
-            request.ema200,
-            request.rsi,
-            request.macd_line,
-            request.macd_signal,
-            request.macd_histogram,
-            request.atr,
-            request.volume_change,
-            request.momentum,
-            request.close
-        ]])
+        if market_data.price <= 0 or market_data.ema <= 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Price and EMA must be positive"
+            )
         
-        # Make prediction
-        prediction = model.predict(features)[0]
-        probability = model.predict_proba(features)[0]
+        # Generate prediction
+        prediction = strategy.predict(
+            market_data.price,
+            market_data.rsi,
+            market_data.ema
+        )
         
-        # Map prediction to direction
-        direction_map = {0: "SELL", 1: "HOLD", 2: "BUY"}
-        direction = direction_map.get(prediction, "HOLD")
-        confidence = float(max(probability))
+        logger.info(
+            f"Prediction: {prediction['signal']} "
+            f"(confidence: {prediction['confidence']}) "
+            f"| Price: ${market_data.price:.2f}, "
+            f"RSI: {market_data.rsi:.1f}, "
+            f"EMA: ${market_data.ema:.2f}"
+        )
         
         return PredictionResponse(
-            direction=direction,
-            confidence=confidence,
-            probability={
-                "sell": float(probability[0]),
-                "hold": float(probability[1]),
-                "buy": float(probability[2])
-            },
-            model_version="scikit-learn-trained"
+            signal=prediction['signal'],
+            confidence=prediction['confidence'],
+            reasoning=prediction['reasoning'],
+            timestamp=datetime.now().isoformat()
         )
+    
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Prediction error: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=f"Prediction failed: {str(e)}"
+        )
 
-def rule_based_prediction(request: PredictionRequest) -> PredictionResponse:
-    """
-    Fallback rule-based prediction when ML model is unavailable.
-    Uses technical indicator rules.
-    """
-    buy_signals = 0
-    sell_signals = 0
-    total_signals = 0
-    
-    # EMA signals
-    if request.ema9 > request.ema21 > request.ema50:
-        buy_signals += 1
-        total_signals += 1
-    elif request.ema9 < request.ema21 < request.ema50:
-        sell_signals += 1
-        total_signals += 1
-    
-    # RSI signals
-    if request.rsi < 30:
-        buy_signals += 1
-        total_signals += 1
-    elif request.rsi > 70:
-        sell_signals += 1
-        total_signals += 1
-    
-    # MACD signals
-    if request.macd_line > request.macd_signal:
-        buy_signals += 1
-        total_signals += 1
-    elif request.macd_line < request.macd_signal:
-        sell_signals += 1
-        total_signals += 1
-    
-    # Determine direction
-    if buy_signals > sell_signals:
-        direction = "BUY"
-        confidence = buy_signals / max(total_signals, 1)
-    elif sell_signals > buy_signals:
-        direction = "SELL"
-        confidence = sell_signals / max(total_signals, 1)
-    else:
-        direction = "HOLD"
-        confidence = 0.5
-    
-    return PredictionResponse(
-        direction=direction,
-        confidence=min(confidence, 1.0),
-        probability={
-            "sell": float(sell_signals) / max(total_signals, 1),
-            "hold": 0.33,
-            "buy": float(buy_signals) / max(total_signals, 1)
-        },
-        model_version="rule-based"
-    )
 
-# Batch prediction endpoint
-class BatchPredictionRequest(BaseModel):
-    """Batch prediction request"""
-    predictions: list[PredictionRequest]
-
-@app.post("/predict/batch")
-async def batch_predict(request: BatchPredictionRequest):
-    """Make batch predictions"""
-    try:
-        results = []
-        for pred_req in request.predictions:
-            result = await predict(pred_req)
-            results.append(result)
-        return {"predictions": results, "count": len(results)}
-    except Exception as e:
-        logger.error(f"Batch prediction error: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-# Model info endpoint
-@app.get("/model/info")
-async def model_info():
-    """Get model information"""
+@app.get("/stats")
+async def get_stats():
+    """Get strategy statistics"""
+    signals = strategy.signal_history
+    buy_count = signals.count("BUY")
+    sell_count = signals.count("SELL")
+    hold_count = signals.count("HOLD")
+    
     return {
-        "version": "2.0.0",
-        "type": "Random Forest Classifier" if model else "Rule-based",
-        "loaded": model is not None,
-        "features": [
-            "ema9", "ema21", "ema50", "ema200",
-            "rsi", "macd_line", "macd_signal", "macd_histogram",
-            "atr", "volume_change", "momentum", "close"
-        ],
-        "output_classes": ["SELL", "HOLD", "BUY"]
+        "total_signals": len(signals),
+        "buy_signals": buy_count,
+        "sell_signals": sell_count,
+        "hold_signals": hold_count,
+        "buy_ratio": round(buy_count / len(signals), 2) if signals else 0,
+        "sell_ratio": round(sell_count / len(signals), 2) if signals else 0
     }
+
+
+@app.get("/history")
+async def get_history(limit: int = 20):
+    """Get signal history"""
+    return {
+        "signals": strategy.signal_history[-limit:],
+        "count": len(strategy.signal_history)
+    }
+
+
+# ========================
+# Error Handlers
+# ========================
+
+@app.exception_handler(ValueError)
+async def value_error_handler(request, exc):
+    """Handle ValueError"""
+    logger.error(f"Value error: {str(exc)}")
+    return {
+        "error": "Invalid input",
+        "detail": str(exc)
+    }
+
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    logger.info("Starting FastAPI server on 0.0.0.0:8000")
+    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)

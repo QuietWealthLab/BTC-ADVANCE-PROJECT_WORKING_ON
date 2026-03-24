@@ -78,71 +78,43 @@ export default function MarketSnapshot() {
   }, [snapshot.candles]);
 
   return (
-    <section style={{ marginBottom: '2.5rem' }}>
-      <div
-        style={{
-          display: 'grid',
-          gap: '1rem',
-          gridTemplateColumns: '1fr',
-        }}
-      >
-        <div
-          style={{
-            padding: '1.75rem',
-            borderRadius: 18,
-            background: 'rgba(255,255,255,0.06)',
-            border: '1px solid rgba(255,255,255,0.12)',
-            boxShadow: '0 18px 40px rgba(0,0,0,0.35)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
+    <section className="mb-10">
+      <div className="grid gap-4 grid-cols-1">
+        <div className="p-7 rounded-2xl bg-white bg-opacity-6 border border-white border-opacity-12 shadow-2xl">
+          <div className="flex justify-between items-start gap-4">
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.4rem' }}>Live market snapshot</h2>
-              <p style={{ margin: '0.5rem 0 0', color: 'rgba(242,245,255,0.7)' }}>BTC/USDT · Updated every 15s</p>
+              <h2 className="m-0 text-2xl font-semibold">Live market snapshot</h2>
+              <p className="mt-2 text-gray-400">BTC/USDT · Updated every 15s</p>
             </div>
-            <span
-              style={{
-                padding: '0.4rem 0.8rem',
-                borderRadius: 999,
-                background: 'rgba(255,255,255,0.08)',
-                color: 'rgba(255,255,255,0.9)',
-                fontSize: '0.85rem',
-              }}
-            >
+            <span className="px-3 py-2 rounded-full bg-white bg-opacity-8 text-white/90 text-sm">
               {snapshot.signal ?? '—'}
             </span>
           </div>
 
-          <div style={{ display: 'flex', gap: '1.5rem', marginTop: '1.25rem', flexWrap: 'wrap' }}>
+          <div className="flex gap-6 mt-5 flex-wrap">
             <div>
-              <div style={{ color: 'rgba(242,245,255,0.7)', fontSize: '0.9rem' }}>Price</div>
-              <div style={{ fontSize: '2rem', fontWeight: 700 }}>
+              <div className="text-gray-400 text-sm">Price</div>
+              <div className="text-4xl font-bold">
                 {snapshot.price ? `$${snapshot.price.toLocaleString()}` : '—'}
               </div>
             </div>
             <div>
-              <div style={{ color: 'rgba(242,245,255,0.7)', fontSize: '0.9rem' }}>24h change</div>
-              <div
-                style={{
-                  fontSize: '1.4rem',
-                  fontWeight: 700,
-                  color: snapshot.change?.startsWith('-') ? '#ff6392' : '#3ade8b',
-                }}
-              >
+              <div className="text-gray-400 text-sm">24h change</div>
+              <div className={`text-2xl font-bold ${snapshot.change?.startsWith('-') ? 'text-red-500' : 'text-green-500'}`}>
                 {snapshot.change ?? '—'}
               </div>
             </div>
             <div>
-              <div style={{ color: 'rgba(242,245,255,0.7)', fontSize: '0.9rem' }}>RSI</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{snapshot.indicators?.rsi?.toFixed(0) ?? '—'}</div>
+              <div className="text-gray-400 text-sm">RSI</div>
+              <div className="text-2xl font-bold">{snapshot.indicators?.rsi?.toFixed(0) ?? '—'}</div>
             </div>
             <div>
-              <div style={{ color: 'rgba(242,245,255,0.7)', fontSize: '0.9rem' }}>EMA 9</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{snapshot.indicators?.ema9?.toFixed(0) ?? '—'}</div>
+              <div className="text-gray-400 text-sm">EMA 9</div>
+              <div className="text-2xl font-bold">{snapshot.indicators?.ema9?.toFixed(0) ?? '—'}</div>
             </div>
           </div>
 
-          <div style={{ marginTop: '1.75rem', height: 220 }} ref={chartContainerRef}></div>
+          <div className="mt-7 h-56" ref={chartContainerRef}></div>
         </div>
       </div>
     </section>

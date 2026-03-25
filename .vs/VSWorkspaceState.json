@@ -1,0 +1,12 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\packages",
+    "\\packages\\backend",
+    "\\packages\\backend\\src",
+    "\\packages\\backend\\src\\services",
+    "\\packages\\backend\\src\\utils"
+  ],
+  "SelectedNode": "\\packages\\backend\\src\\utils\\logger.ts",
+  "PreviewInSolutionExplorer": false
+}

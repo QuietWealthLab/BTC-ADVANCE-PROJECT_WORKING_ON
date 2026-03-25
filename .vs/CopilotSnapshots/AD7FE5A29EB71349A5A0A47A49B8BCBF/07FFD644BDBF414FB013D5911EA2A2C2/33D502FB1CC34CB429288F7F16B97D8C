@@ -1,0 +1,29 @@
+﻿{
+  "name": "@btc-trading/backend",
+  "version": "1.0.0",
+  "description": "Backend for AI-powered Bitcoin trading system",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "tsx --watch server.ts",
+    "backtest": "node backtest.js",
+    "fetch-data": "node fetchHistoricalData.js",
+    "generate-data": "node generateSyntheticData.js",
+    "clean": "rm -rf node_modules logs"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "axios": "^1.6.0",
+    "node-cron": "^3.0.3",
+    "dotenv": "^16.3.1",
+    "winston": "^3.11.0",
+    "technicalindicators": "^3.1.0",
+    "ws": "^8.16.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1",
+    "tsx": "^3.12.7"
+  }
+}

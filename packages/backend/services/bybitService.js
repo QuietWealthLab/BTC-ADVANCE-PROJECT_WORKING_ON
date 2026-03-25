@@ -1,14 +1,15 @@
 /**
- * Bybit API Service
+ * Bybit API Service - V5 Production Ready
  * Handles all interactions with Bybit v5 API
  * - REST endpoints for orders, positions, balance
- * - HMAC SHA256 authentication
- * - Retry mechanism for failed requests
- * - Rate limiting
+ * - Correct V5 HMAC SHA256 authentication
+ * - Retry mechanism with exponential backoff
+ * - Rate limiting and error handling
  */
 
 const axios = require('axios');
-const crypto = require('crypto');
+const { getAuthHeaders } = require('../utils/signature');
+const { withRetry } = require('../utils/retry');
 const logger = require('./logger');
 
 const API_KEY = process.env.BYBIT_API_KEY || '';
@@ -21,45 +22,7 @@ const TESTNET_BASE = 'https://api-testnet.bybit.com';
 const BASE_URL = USE_TESTNET ? TESTNET_BASE : BYBIT_BASE;
 
 /**
- * Generate HMAC SHA256 signature for request authentication
- * @param {Object} params - Query parameters
- * @param {string} secret - API secret key
- * @returns {string} - Hex encoded signature
- */
-function generateSignature(params, secret) {
-  const paramsStr = Object.keys(params)
-    .sort()
-    .map(key => `${key}=${params[key]}`)
-    .join('&');
-
-  return crypto
-    .createHmac('sha256', secret)
-    .update(paramsStr)
-    .digest('hex');
-}
-
-/**
- * Retry mechanism with exponential backoff
- * @param {Function} fn - Function to retry
- * @param {number} maxRetries - Maximum retry attempts
- * @returns {Promise} - Result of function
- */
-async function retryWithBackoff(fn, maxRetries = 3) {
-  for (let i = 0; i < maxRetries; i++) {
-    try {
-      return await fn();
-    } catch (error) {
-      if (i === maxRetries - 1) throw error;
-      
-      const delay = Math.pow(2, i) * 1000; // 1s, 2s, 4s
-      logger.warn(`Retry attempt ${i + 1}/${maxRetries} after ${delay}ms`, error.message);
-      await new Promise(resolve => setTimeout(resolve, delay));
-    }
-  }
-}
-
-/**
- * Make authenticated GET request to Bybit API
+ * Make authenticated GET request to Bybit V5 API
  * @param {string} endpoint - API endpoint (e.g., /v5/account/wallet-balance)
  * @param {Object} params - Query parameters
  * @returns {Promise} - API response
@@ -70,31 +33,24 @@ async function authenticatedGet(endpoint, params = {}) {
   }
 
   const timestamp = Date.now();
-  const authParams = {
-    ...params,
-    timestamp
-  };
+  const queryString = new URLSearchParams(params).toString();
+  const url = queryString ? `${BASE_URL}${endpoint}?${queryString}` : `${BASE_URL}${endpoint}`;
 
-  const sign = generateSignature(authParams, API_SECRET);
+  const headers = getAuthHeaders('', timestamp);
 
-  const config = {
-    method: 'GET',
-    url: `${BASE_URL}${endpoint}`,
-    params: authParams,
-    headers: {
-      'X-BAPI-KEY': API_KEY,
-      'X-BAPI-SIGN': sign,
-      'X-BAPI-TIMESTAMP': timestamp,
-      'Content-Type': 'application/json'
-    },
-    timeout: 10000
-  };
+  return withRetry(async () => {
+    const response = await axios.get(url, { headers, timeout: 10000 });
 
-  return retryWithBackoff(() => axios(config));
+    if (response.data.retCode !== 0) {
+      throw new Error(`Bybit API Error: ${response.data.retMsg}`);
+    }
+
+    return response;
+  });
 }
 
 /**
- * Make authenticated POST request to Bybit API
+ * Make authenticated POST request to Bybit V5 API
  * @param {string} endpoint - API endpoint (e.g., /v5/order/create)
  * @param {Object} data - Request body
  * @returns {Promise} - API response
@@ -105,26 +61,21 @@ async function authenticatedPost(endpoint, data = {}) {
   }
 
   const timestamp = Date.now();
-  const authParams = {
-    timestamp
-  };
+  const bodyString = JSON.stringify(data);
+  const headers = getAuthHeaders(bodyString, timestamp);
 
-  const sign = generateSignature(authParams, API_SECRET);
+  return withRetry(async () => {
+    const response = await axios.post(`${BASE_URL}${endpoint}`, data, {
+      headers,
+      timeout: 10000
+    });
 
-  const config = {
-    method: 'POST',
-    url: `${BASE_URL}${endpoint}`,
-    data,
-    headers: {
-      'X-BAPI-KEY': API_KEY,
-      'X-BAPI-SIGN': sign,
-      'X-BAPI-TIMESTAMP': timestamp,
-      'Content-Type': 'application/json'
-    },
-    timeout: 10000
-  };
+    if (response.data.retCode !== 0) {
+      throw new Error(`Bybit API Error: ${response.data.retMsg}`);
+    }
 
-  return retryWithBackoff(() => axios(config));
+    return response;
+  });
 }
 
 /**
@@ -134,14 +85,18 @@ async function authenticatedPost(endpoint, data = {}) {
  * @returns {Promise} - API response
  */
 async function publicGet(endpoint, params = {}) {
-  const config = {
-    method: 'GET',
-    url: `${BASE_URL}${endpoint}`,
-    params,
-    timeout: 10000
-  };
+  return withRetry(async () => {
+    const response = await axios.get(`${BASE_URL}${endpoint}`, {
+      params,
+      timeout: 10000
+    });
 
-  return retryWithBackoff(() => axios(config));
+    if (response.data.retCode !== 0) {
+      throw new Error(`Bybit API Error: ${response.data.retMsg}`);
+    }
+
+    return response;
+  });
 }
 
 /**
@@ -173,7 +128,8 @@ async function getBalance() {
 }
 
 /**
- * Get latest BTCUSDT price
+ * Get latest price and market data with validation
+ * @param {string} symbol - Trading pair (e.g., BTCUSDT)
  * @returns {Promise} - Price data
  */
 async function getPrice(symbol = 'BTCUSDT') {
@@ -183,17 +139,21 @@ async function getPrice(symbol = 'BTCUSDT') {
       symbol
     });
 
-    if (response.data.retCode !== 0) {
-      throw new Error(response.data.retMsg);
+    const ticker = response.data.result.list[0];
+
+    if (!ticker) {
+      throw new Error(`No ticker data found for ${symbol}`);
     }
 
-    const ticker = response.data.result.list[0];
     const price = parseFloat(ticker.lastPrice);
     const change24h = parseFloat(ticker.price24hPcnt) * 100;
 
-    logger.info(`✓ Price fetched: ${symbol} = $${price.toFixed(2)} (${change24h > 0 ? '+' : ''}${change24h.toFixed(2)}%)`);
+    // Validate data
+    if (isNaN(price) || price <= 0) {
+      throw new Error(`Invalid price data: ${ticker.lastPrice}`);
+    }
 
-    return {
+    const priceData = {
       symbol,
       price,
       high24h: parseFloat(ticker.highPrice24h),
@@ -201,6 +161,10 @@ async function getPrice(symbol = 'BTCUSDT') {
       volume24h: parseFloat(ticker.turnover24h),
       change24h
     };
+
+    logger.info(`✓ Price fetched: ${symbol} = $${price.toFixed(2)} (${change24h > 0 ? '+' : ''}${change24h.toFixed(2)}%)`);
+    return priceData;
+
   } catch (error) {
     logger.error('Failed to fetch price:', error.message);
     throw error;
@@ -208,11 +172,11 @@ async function getPrice(symbol = 'BTCUSDT') {
 }
 
 /**
- * Get OHLCV candlestick data
+ * Get OHLCV candlestick data with validation
  * @param {string} symbol - Trading pair (e.g., BTCUSDT)
  * @param {string} interval - Interval (1, 5, 15, 60, D)
  * @param {number} limit - Number of candles to fetch
- * @returns {Promise} - Array of candles
+ * @returns {Promise} - Array of validated candles
  */
 async function getCandles(symbol = 'BTCUSDT', interval = '1', limit = 100) {
   try {
@@ -223,21 +187,33 @@ async function getCandles(symbol = 'BTCUSDT', interval = '1', limit = 100) {
       limit
     });
 
-    if (response.data.retCode !== 0) {
-      throw new Error(response.data.retMsg);
+    const rawCandles = response.data.result.list;
+
+    if (!rawCandles || rawCandles.length === 0) {
+      throw new Error(`No candle data found for ${symbol}`);
     }
 
-    const candles = response.data.result.list.reverse().map(c => ({
-      time: Math.floor(parseInt(c[0]) / 1000),
-      open: parseFloat(c[1]),
-      high: parseFloat(c[2]),
-      low: parseFloat(c[3]),
-      close: parseFloat(c[4]),
-      volume: parseFloat(c[5])
-    }));
+    const candles = rawCandles.reverse().map(c => {
+      const candle = {
+        time: Math.floor(parseInt(c[0]) / 1000),
+        open: parseFloat(c[1]),
+        high: parseFloat(c[2]),
+        low: parseFloat(c[3]),
+        close: parseFloat(c[4]),
+        volume: parseFloat(c[5])
+      };
 
-    logger.info(`✓ Fetched ${candles.length} candles for ${symbol}`);
+      // Validate candle data
+      if (isNaN(candle.open) || isNaN(candle.close) || candle.open <= 0 || candle.close <= 0) {
+        throw new Error(`Invalid candle data: ${JSON.stringify(c)}`);
+      }
+
+      return candle;
+    });
+
+    logger.info(`✓ Fetched ${candles.length} validated candles for ${symbol}`);
     return candles;
+
   } catch (error) {
     logger.error('Failed to fetch candles:', error.message);
     throw error;
@@ -281,11 +257,11 @@ async function getPositions() {
 }
 
 /**
- * Place a market order
+ * Place a market or limit order with proper V5 format
  * @param {string} symbol - Trading pair
  * @param {string} side - 'Buy' or 'Sell'
  * @param {number} qty - Quantity to trade
- * @param {Object} options - Additional options (stopLoss, takeProfit, etc.)
+ * @param {Object} options - Additional options (stopLoss, takeProfit, orderType, price)
  * @returns {Promise} - Order result
  */
 async function placeOrder(symbol = 'BTCUSDT', side = 'Buy', qty, options = {}) {
@@ -296,12 +272,17 @@ async function placeOrder(symbol = 'BTCUSDT', side = 'Buy', qty, options = {}) {
 
     const orderData = {
       category: 'linear',
-      symbol,
+      symbol: symbol.toUpperCase(),
       side: side.toUpperCase() === 'BUY' ? 'Buy' : 'Sell',
       orderType: options.orderType || 'Market',
       qty: qty.toString(),
       timeInForce: 'IOC' // Immediate or Cancel for market orders
     };
+
+    // Add price for limit orders
+    if (options.orderType === 'Limit' && options.price) {
+      orderData.price = options.price.toString();
+    }
 
     // Add stop-loss if provided
     if (options.stopLoss) {
@@ -314,12 +295,8 @@ async function placeOrder(symbol = 'BTCUSDT', side = 'Buy', qty, options = {}) {
     }
 
     const response = await authenticatedPost('/v5/order/create', orderData);
-
-    if (response.data.retCode !== 0) {
-      throw new Error(response.data.retMsg);
-    }
-
     const order = response.data.result;
+
     logger.info(`✓ Order placed: ${side} ${qty} ${symbol} (ID: ${order.orderId})`);
 
     return {
@@ -331,6 +308,7 @@ async function placeOrder(symbol = 'BTCUSDT', side = 'Buy', qty, options = {}) {
       createdTime: parseInt(order.createdTime),
       avgPrice: parseFloat(order.avgPrice) || 0
     };
+
   } catch (error) {
     logger.error(`Failed to place order: ${side} ${qty} ${symbol}`, error.message);
     throw error;
@@ -436,6 +414,5 @@ module.exports = {
   placeOrder,
   cancelOrder,
   closePosition,
-  getOrderHistory,
-  generateSignature // Export for testing
+  getOrderHistory
 };

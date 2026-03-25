@@ -1,4 +1,11 @@
 import winston from 'winston';
+import * as fs from 'fs';
+import * as path from 'path';
+
+const logsDir = path.resolve(process.cwd(), 'logs');
+if (!fs.existsSync(logsDir)) {
+  fs.mkdirSync(logsDir, { recursive: true });
+}
 
 export const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || 'info',
@@ -9,8 +16,8 @@ export const logger = winston.createLogger({
   ),
   defaultMeta: { service: 'btc-trading-backend' },
   transports: [
-    new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
-    new winston.transports.File({ filename: 'logs/combined.log' }),
+    new winston.transports.File({ filename: path.join(logsDir, 'error.log'), level: 'error' }),
+    new winston.transports.File({ filename: path.join(logsDir, 'combined.log') }),
   ],
 });
 
@@ -23,8 +30,16 @@ if (process.env.NODE_ENV !== 'production') {
   }));
 }
 
+// avoid self-referential type: export logger type
+export type LoggerType = typeof logger;
+
 declare global {
-  var logger: typeof logger;
+  // eslint-disable-next-line no-var
+  var logger: LoggerType | undefined;
 }
 
-globalThis.logger = logger;
+if (!globalThis.logger) {
+  // attach to global for easier access in runtime environments
+  // avoid overwriting if already set
+  globalThis.logger = logger;
+}
